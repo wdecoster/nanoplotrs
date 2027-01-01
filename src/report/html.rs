@@ -4,7 +4,7 @@ use crate::config::Config;
 use crate::error::Result;
 use crate::plots::GeneratedPlot;
 use crate::stats::{fmt_length_cutoff, Stats};
-use maud::{html, Markup, PreEscaped, DOCTYPE};
+use maud::{html, Html, DOCTYPE};
 use std::fs::File;
 use std::io::Write;
 
@@ -29,7 +29,7 @@ fn build_html(
     stats: &Stats,
     stats_before_filter: Option<&Stats>,
     config: &Config,
-) -> Markup {
+) -> Html {
     html! {
         (DOCTYPE)
         html {
@@ -76,7 +76,7 @@ fn has_thresholds(stats: &Stats) -> bool {
     !stats.quality_thresholds.is_empty() || !stats.length_thresholds.is_empty()
 }
 
-fn build_header(plots: &[GeneratedPlot], has_filter: bool, has_thresholds: bool) -> Markup {
+fn build_header(plots: &[GeneratedPlot], has_filter: bool, has_thresholds: bool) -> Html {
     html! {
         header class="grid-header" {
             nav {
@@ -115,7 +115,7 @@ fn build_header(plots: &[GeneratedPlot], has_filter: bool, has_thresholds: bool)
     }
 }
 
-fn build_stats_table(stats: &Stats) -> Markup {
+fn build_stats_table(stats: &Stats) -> Html {
     html! {
         table {
             tbody {
@@ -186,7 +186,7 @@ fn build_stats_table(stats: &Stats) -> Markup {
     }
 }
 
-fn build_thresholds_table(stats: &Stats) -> Markup {
+fn build_thresholds_table(stats: &Stats) -> Html {
     html! {
         @if has_thresholds(stats) {
             h3 id="thresholds" { "Reads above thresholds" }
@@ -222,7 +222,7 @@ fn build_thresholds_table(stats: &Stats) -> Markup {
     }
 }
 
-fn build_plot_section(plot: &GeneratedPlot) -> Markup {
+fn build_plot_section(plot: &GeneratedPlot) -> Html {
     let anchor = plot.title.replace(' ', "_");
 
     html! {
@@ -230,13 +230,13 @@ fn build_plot_section(plot: &GeneratedPlot) -> Markup {
         section class="collapsible-content" {
             h4 class="hiddentitle" id=(anchor) { (&plot.title) }
             div class="plot-container" {
-                (PreEscaped(&plot.svg_content))
+                (Html::from_already_escaped(plot.svg_content.clone()))
             }
         }
     }
 }
 
-fn build_details_section(config: &Config) -> Markup {
+fn build_details_section(config: &Config) -> Html {
     let version = env!("CARGO_PKG_VERSION");
     html! {
         h3 id="details" { "Run details" }
@@ -263,10 +263,10 @@ fn build_details_section(config: &Config) -> Markup {
     }
 }
 
-fn build_javascript() -> Markup {
+fn build_javascript() -> Html {
     html! {
         script {
-            (PreEscaped(r#"
+            (Html::from_already_escaped_const(r#"
 var coll = document.getElementsByClassName("collapsible");
 for (var i = 0; i < coll.length; i++) {
     coll[i].addEventListener("click", function() {
